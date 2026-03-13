@@ -77,6 +77,67 @@ This document outlines the requirements for document services in the Gemini Prac
 - pandas>=3.0.1
 - scikit-learn>=1.8.0
 
+###Dependencies Tree\
+docu-gen v0.1.0\
+├── faiss-cpu v1.13.2\
+│   ├── numpy v2.4.3\
+│   └── packaging v26.0\
+├── google-genai v1.67.0\
+│   ├── anyio v4.12.1\
+│   │   └── idna v3.11\
+│   ├── distro v1.9.0\
+│   ├── google-auth[requests] v2.49.1\
+│   │   ├── cryptography v46.0.5\
+│   │   │   └── cffi v2.0.0\
+│   │   │       └── pycparser v3.0\
+│   │   ├── pyasn1-modules v0.4.2\
+│   │   │   └── pyasn1 v0.6.2\
+│   │   └── requests v2.32.5 (extra: requests)\
+│   │       ├── certifi v2026.2.25\
+│   │       ├── charset-normalizer v3.4.5\
+│   │       ├── idna v3.11\
+│   │       └── urllib3 v2.6.3\
+│   ├── httpx v0.28.1\
+│   │   ├── anyio v4.12.1 (*)\
+│   │   ├── certifi v2026.2.25\
+│   │   ├── httpcore v1.0.9\
+│   │   │   ├── certifi v2026.2.25\
+│   │   │   └── h11 v0.16.0\
+│   │   └── idna v3.11\
+│   ├── pydantic v2.12.5\
+│   │   ├── annotated-types v0.7.0\
+│   │   ├── pydantic-core v2.41.5\
+│   │   │   └── typing-extensions v4.15.0\
+│   │   ├── typing-extensions v4.15.0\
+│   │   └── typing-inspection v0.4.2\
+│   │       └── typing-extensions v4.15.0\
+│   ├── requests v2.32.5 (*)\
+│   ├── sniffio v1.3.1\
+│   ├── tenacity v9.1.4\
+│   ├── typing-extensions v4.15.0\
+│   └── websockets v16.0\
+├── pandas v3.0.1\
+│   ├── numpy v2.4.3\
+│   ├── python-dateutil v2.9.0.post0\
+│   │   └── six v1.17.0\
+│   └── tzdata v2025.3\
+├── pypdf2 v3.0.1\
+├── python-docx v1.2.0\
+│   ├── lxml v6.0.2\
+│   └── typing-extensions v4.15.0\
+├── python-dotenv v1.2.2\
+├── python-pptx v1.0.2\
+│   ├── lxml v6.0.2\
+│   ├── pillow v12.1.1\
+│   ├── typing-extensions v4.15.0\
+│   └── xlsxwriter v3.2.9\
+└── scikit-learn v1.8.0\
+    ├── joblib v1.5.3\
+    ├── numpy v2.4.3\
+    ├── scipy v1.17.1\
+    │   └── numpy v2.4.3\
+    └── threadpoolctl v3.6.0\
+
 ### Environment Setup
 - API keys stored in .env file
 - Virtual environment managed with uv
