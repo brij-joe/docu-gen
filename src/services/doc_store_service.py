@@ -1,12 +1,11 @@
+import logging
 import shutil
 from pathlib import Path
 from typing import List
-import logging
 
 from PyPDF2 import PdfReader
 from docx import Document
 from google import genai
-from google.genai import types
 from pptx import Presentation
 
 # Set up logging
@@ -27,8 +26,6 @@ class DocStoreService:
             self.base_folder = Path(base_folder)
             self.client = genai.Client()
             self._ensure_base_folder()
-            self.source_path = None
-            self.destination_path = None
             self._initialized = True
             logger.info(f"DocStoreService initialized with base folder: {self.base_folder}")
 
@@ -53,15 +50,14 @@ class DocStoreService:
         # Copy file to base folder
         dest_path = self.base_folder / source_path.name
         shutil.copy2(source_path, dest_path)
-        self.source_path = source_path
-        self.destination_path = dest_path
         logger.info(f"Document ingested to: {dest_path}")
         return dest_path
 
     def parse_document(self, file_path: str = None) -> str:
         # check the destination path
         if not file_path:
-            file_path = self.destination_path
+            raise ValueError(f"Document not found: {file_path}")
+
         logger.info(f"Parsing document: {file_path}")
         doc_path = Path(file_path)
         if not doc_path.exists():
@@ -90,10 +86,9 @@ class DocStoreService:
             logger.error(f"Unsupported file type for parsing: {suffix}")
             raise ValueError(f"Unsupported file type for parsing: {suffix}")
 
-    def _extract_text_from_pdf(self, file_path: str = None) -> str:
+    @staticmethod
+    def _extract_text_from_pdf(file_path: str = None) -> str:
         # check the destination path
-        if not file_path:
-            file_path = self.destination_path
         doc_path = Path(file_path)
         if not doc_path.exists():
             raise FileNotFoundError(f"Document not found: {file_path}")
@@ -105,10 +100,8 @@ class DocStoreService:
         logger.debug(f"Extracted text from PDF: {len(text)} characters")
         return text.strip()
 
-    def _extract_text_from_docx(self, file_path: str = None) -> str:
-        # check the destination path
-        if not file_path:
-            file_path = self.destination_path
+    @staticmethod
+    def _extract_text_from_docx(file_path: str = None) -> str:
         doc_path = Path(file_path)
         if not doc_path.exists():
             raise FileNotFoundError(f"Document not found: {file_path}")
@@ -119,10 +112,8 @@ class DocStoreService:
         logger.debug(f"Extracted text from DOCX: {len(text)} characters")
         return text.strip()
 
-    def _extract_text_from_pptx(self, file_path: str = None) -> str:
-        # check the destination path
-        if not file_path:
-            file_path = self.destination_path
+    @staticmethod
+    def _extract_text_from_pptx(file_path: str = None) -> str:
         doc_path = Path(file_path)
         if not doc_path.exists():
             raise FileNotFoundError(f"Document not found: {file_path}")
@@ -135,40 +126,17 @@ class DocStoreService:
         logger.debug(f"Extracted text from PPTX: {len(text)} characters")
         return text.strip()
 
-    def chunk_text(self, text: str, chunk_size: int = 512, overlap: int = 24) -> List[str]:
-        logger.info(f"Chunking text of length {len(text)} with chunk_size={chunk_size}, overlap={overlap}")
+    @staticmethod
+    def chunk_text(text: str, chunk_size: int = 512, chunk_overlap: int = 24) -> List[str]:
+        logger.info(f"Chunking text of length {len(text)} with chunk_size={chunk_size}, chunk_overlap={chunk_overlap}")
         chunks = []
         start = 0
         text_length = len(text)
         while start < text_length:
             end = min(start + chunk_size, text_length)
             chunks.append(text[start:end])
-            start = end - overlap
+            start = end - chunk_overlap
             if end >= text_length:
                 break
         logger.info(f"Created {len(chunks)} chunks")
         return chunks
-
-    def embed_texts(self, texts: List[str], task_type: str = "SEMANTIC_SIMILARITY") -> List[List[float]]:
-        logger.info(f"Embedding {len(texts)} texts with task_type={task_type}")
-        result = self.client.models.embed_content(
-            model="gemini-embedding-2-preview",
-            contents=texts,
-            config=types.EmbedContentConfig(task_type=task_type)
-        )
-        embeddings = [e.values for e in result.embeddings]
-        logger.info(f"Generated {len(embeddings)} embeddings, dimension: {len(embeddings[0]) if embeddings else 0}")
-        return embeddings
-
-    def embed_query(self, query: str, task_type: str = "SEMANTIC_SIMILARITY") -> List[float]:
-        """
-        Generate embedding for a single query string.
-
-        :param query: The query string to embed
-        :param task_type: The task type for embedding (default: SEMANTIC_SIMILARITY)
-        :return: The embedding vector as a list of floats
-        """
-        logger.info(f"Embedding query: '{query[:50]}...'")
-        embeddings = self.embed_texts([query], task_type)
-        logger.debug(f"Query embedding dimension: {len(embeddings[0])}")
-        return embeddings[0]

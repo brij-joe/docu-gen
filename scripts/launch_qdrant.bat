@@ -1,0 +1,1 @@
+docker run -p 6333:6333 -p 6334:6334 -v c:\temp\qdrant:/qdrant_storage qdrant/qdrant:latest

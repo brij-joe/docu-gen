@@ -1,22 +1,24 @@
-from dotenv import load_dotenv
-from .doc_store_service import DocStoreService
-from .vector_store_service import VectorStoreServices
 import logging
 
+from dotenv import load_dotenv
+
+from services.doc_store_service import DocStoreService
+from services.vector_store import VectorStore
+
 # Load environment variables
-load_dotenv(verbose=True)
+load_dotenv(dotenv_path="c:/temp/.env", verbose=True)
 
 # Set up logging
 logging.basicConfig(level=logging.INFO)
 logger = logging.getLogger(__name__)
 
 
-class QueryService:
+class QueryService():
     """
     Service for executing queries using Retrieval-Augmented Generation (RAG) with an LLM.
     """
 
-    def __init__(self, doc_service: DocStoreService, vector_store: VectorStoreServices):
+    def __init__(self, doc_service: DocStoreService, vector_store: VectorStore):
         """
         Initialize the QueryService.
 
@@ -39,20 +41,18 @@ class QueryService:
 
         # Retrieve relevant context from the vector store
         context = self.retrieve_context(query, top_k)
-        logger.info(f"Retrieved context length: {len(context)} characters")
+        logger.info(f"Retrieved context : {context}")
 
         # Create the prompt for the LLM
         prompt = f"Context:\n{context}\n\nQuestion: {query}\n\nAnswer the question based on the provided context:"
         logger.debug(f"Generated prompt: {prompt[:200]}...")  # Log first 200 chars
 
         # Generate response using the LLM
-        response = self.doc_service.client.models.generate_content(
-            model="gemini-3.1-flash-lite-preview",
-            contents=prompt
-        )
+        response = self.doc_service.client.models.generate_content(model="gemini-3.1-flash-lite-preview",
+                                                                   contents=prompt)
         return response.text
 
-    def retrieve_context(self, query: str, top_k: int = 5) -> str:
+    def retrieve_context(self, query: str, top_k: int = 5) -> list[str]:
         """
         Retrieve relevant context for a query without generating a response.
 
@@ -62,19 +62,12 @@ class QueryService:
         """
         logger.info(f"Retrieving context for query: '{query}' with top_k={top_k}")
 
-        query_embedding = self.doc_service.embed_query(query)
-        logger.debug(f"Generated query embedding with dimension: {len(query_embedding)}")
+        context_parts = self.vector_store.search([query, ], top_k=5)
+        for idx, part in enumerate(context_parts[0]):
+            logger.debug(f"Context part {idx}: {part[:100]}...")  # Log first 100 chars of each part
 
-        search_results = self.vector_store.search(query_embedding, top_k)
-        logger.info(f"Vector search returned {len(search_results)} results")
-
-        context_parts = []
-        for i, (_, score, metadata) in enumerate(search_results):
-            if 'chunk' in metadata:
-                context_parts.append(metadata['chunk'])
-                logger.debug(f"Result {i+1}: score={score:.4f}, chunk length={len(metadata['chunk'])}")
-
-        context = "\n".join(context_parts)
-        logger.info(f"Concatenated context with {len(context_parts)} parts")
+        logger.info(f"Vector search returned {context_parts[0]} results")
+        context = [f"{chunk}" for chunk in context_parts[0]]
+        logger.info(f"Concatenated context with {len(context)} parts")
 
         return context
