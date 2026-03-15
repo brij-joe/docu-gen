@@ -1,7 +1,7 @@
-# Document Services Requirements
+# Enterprise Knowledge Management(EKM)
 
 ## Overview
-This document outlines the requirements for document services in the Gemini Practice project. The services leverage Google's Gemini AI models to process, analyze, and generate content from various document types, including PDFs, DOCX, PPTX, and text inputs. The system is implemented using a modular architecture with singleton services for document handling, vector storage, and query processing.
+This document outlines the sample requirements for Enterprise Knowledge Management. The services leverage Google's Gemini AI models to process, analyze, and generate content from various document types, including PDFs, DOCX, PPTX, and text inputs. The system is implemented using a modular architecture with singleton services for document handling, vector storage, and query processing.
 
 ## Architecture
 
