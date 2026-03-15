@@ -170,4 +170,4 @@ docu-gen v0.1.0\
 - Web interface for document upload and querying.
 - Caching mechanisms for improved performance.
 
-## Reach out to me at [brij_joe@yahoo.com](mailto:brij_joe@yahoo.com) if you need technical know-how to build enterprise grade multi-agent system.
+## Reach out to me at [brij_joe@yahoo.com](mailto:brij_joe@yahoo.com) if you need technical know-how to build enterprise knowledge management system.
