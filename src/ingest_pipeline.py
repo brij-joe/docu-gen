@@ -21,11 +21,11 @@ def ingest_file(file_path: str):
 
     # Initialize document service and ingest a document
     doc_service = DocStoreService(base_folder=DOC_STORE_ROOT)
-    logger.info(f"Document ingested from file : {file_path}")
+    logger.info(f"Document to be ingested: {file_path}")
     ingested_path = doc_service.ingest_from_path(file_path)
 
     # prepare document parsing and chunking
-    text_content = doc_service.parse_document()
+    text_content = doc_service.parse_document(ingested_path)
     chunks = doc_service.chunk_text(text_content, 1024, 128)
 
     # prepare metadata
@@ -47,6 +47,7 @@ def ingest_file(file_path: str):
 
 
 if __name__ == "__main__":
-    files = glob.glob("c:/temp/data/*")
+    files = glob.glob("c:\\temp\\input\\*")
     for file in files:
+        print(f"file: {file}")
         ingest_file(file)

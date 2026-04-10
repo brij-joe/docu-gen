@@ -54,6 +54,7 @@ class DocStoreService:
         return dest_path
 
     def parse_document(self, file_path: str = None) -> str:
+        print(f"file_path: {file_path}")
         # check the destination path
         if not file_path:
             raise ValueError(f"Document not found: {file_path}")
