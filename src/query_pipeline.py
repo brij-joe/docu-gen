@@ -22,7 +22,7 @@ def main():
 
     # query the document store with RAG
     llm_query = QueryService(doc_service, vector_store)
-    response = llm_query.query_with_rag("What is the total IT experience Brijesh have?", top_k=5)
+    response = llm_query.query_llm("What is the total IT experience Brijesh have?", top_k=5)
     print(f"Search response for query: {response}")
 
 

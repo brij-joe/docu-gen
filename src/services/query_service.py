@@ -1,9 +1,11 @@
 import logging
+from typing import Sequence
 
 from dotenv import load_dotenv
 
 from services.doc_store_service import DocStoreService
 from services.vector_store import VectorStore
+from utils.telemetry import clear_trace_id, set_trace_id, telemetry_step, get_trace_id
 
 # Load environment variables
 load_dotenv(dotenv_path="c:/temp/.env", verbose=True)
@@ -13,7 +15,13 @@ logging.basicConfig(level=logging.INFO)
 logger = logging.getLogger(__name__)
 
 
-class QueryService():
+MODEL_NAME = "gemini-3.1-flash-lite-preview"
+PROMPT_TEMPLATE = (
+    "Context:\n{context}\n\n"
+    "Question: {query}\n\n"
+    "Answer the question based on the provided context:"
+)
+class QueryService:
     """
     Service for executing queries using Retrieval-Augmented Generation (RAG) with an LLM.
     """
@@ -29,45 +37,26 @@ class QueryService():
         self.vector_store = vector_store
         logger.info("QueryService initialized with DocStoreService and VectorStoreServices")
 
-    def query_with_rag(self, query: str, top_k: int = 5) -> str:
-        """
-        Execute a query using RAG: retrieve relevant context from vector store and generate response with LLM.
 
-        :param query: The user's query string
-        :param top_k: Number of top similar chunks to retrieve
-        :return: The generated response from the LLM
-        """
-        logger.info(f"Starting RAG query for: '{query}' with top_k={top_k}")
+    @telemetry_step(get_trace_id())
+    def fetch_context(self, query: str, top_k: int = 5) -> str:
+        search_results: Sequence[Sequence[str]] = self.vector_store.search([query], top_k=top_k)
+        context_parts = list(search_results[0]) if search_results else []
+        return PROMPT_TEMPLATE.format(context="\n\n".join(context_parts), query=query)
 
-        # Retrieve relevant context from the vector store
-        context = self.retrieve_context(query, top_k)
-        logger.info(f"Retrieved context : {context}")
+    @telemetry_step(get_trace_id())
+    def llm_with_rag(self, prompt: str):
+        response = self.doc_service.client.models.generate_content(
+            model=MODEL_NAME,
+            contents=prompt
+        )
+        return response
 
-        # Create the prompt for the LLM
-        prompt = f"Context:\n{context}\n\nQuestion: {query}\n\nAnswer the question based on the provided context:"
-        logger.debug(f"Generated prompt: {prompt[:200]}...")  # Log first 200 chars
-
-        # Generate response using the LLM
-        response = self.doc_service.client.models.generate_content(model="gemini-3.1-flash-lite-preview",
-                                                                   contents=prompt)
-        return response.text
-
-    def retrieve_context(self, query: str, top_k: int = 5) -> list[str]:
-        """
-        Retrieve relevant context for a query without generating a response.
-
-        :param query: The user's query string
-        :param top_k: Number of top similar chunks to retrieve
-        :return: The concatenated context string
-        """
-        logger.info(f"Retrieving context for query: '{query}' with top_k={top_k}")
-
-        context_parts = self.vector_store.search([query, ], top_k=5)
-        for idx, part in enumerate(context_parts[0]):
-            logger.debug(f"Context part {idx}: {part[:100]}...")  # Log first 100 chars of each part
-
-        logger.info(f"Vector search returned {context_parts[0]} results")
-        context = [f"{chunk}" for chunk in context_parts[0]]
-        logger.info(f"Concatenated context with {len(context)} parts")
-
-        return context
+    @telemetry_step(get_trace_id())
+    def query_llm(self, query: str, top_k: int = 5) -> str:
+        try:
+            prompt = self.fetch_context(query, top_k)
+            response = self.llm_with_rag(prompt)
+            return response.text
+        finally:
+            clear_trace_id()

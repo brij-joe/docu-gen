@@ -16,4 +16,6 @@ dependencies = [
     "chromadb",
     "qdrant-client",
     "numpy>=2.4.3",
+    "prometheus-client>=0.25.0",
+    "opentelemetry-sdk>=1.40.0",
 ]
